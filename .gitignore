@@ -1,0 +1,7 @@
+.letta/
+__pycache__/
+*.py[cod]
+.DS_Store
+dist/*.skill
+*-workspace/
+feedback.json

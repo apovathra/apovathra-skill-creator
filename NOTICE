@@ -1,0 +1,15 @@
+Apováthra Skill Creator
+Copyright 2026 Apováthra Limenis
+
+This project is derived from Anthropic's `skill-creator`, distributed under
+the Apache License, Version 2.0:
+
+  https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator
+  Upstream revision: 0fbfda5a91f4adc311daca25acc99132f40f0b6e
+
+The workflow, documentation, schemas, and implementation have been
+substantially modified for Letta-native skill development and reproducible
+agent benchmarking. Modified source files carry provenance notices.
+
+Anthropic and Claude are trademarks of Anthropic PBC. This project is not
+affiliated with, endorsed by, or sponsored by Anthropic.
