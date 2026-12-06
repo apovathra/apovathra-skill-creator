@@ -51,6 +51,8 @@ def collect(iteration: Path) -> list[dict[str, Any]]:
                         "prompt": metadata.get("prompt", ""),
                         "expected_output": metadata.get("expected_output", ""),
                         "review_questions": metadata.get("review_questions", []),
+                        "risk_class": metadata.get("risk_class"),
+                        "safety_properties": metadata.get("safety_properties", []),
                         "condition": condition_path.name,
                         "run": run_path.name,
                         "response": text_file(response_path) or "",
@@ -76,15 +78,24 @@ def render_item(item: dict[str, Any], index: int) -> str:
         body = render_pre(output["text"]) if output["text"] is not None else "<p class='muted'>Binary or large file; inspect it from the workspace.</p>"
         output_blocks.append(f"<details><summary>{html.escape(output['path'])}</summary>{body}</details>")
     questions = "".join(f"<li>{html.escape(str(question))}</li>" for question in item["review_questions"])
+    safety_properties = "".join(
+        f"<li>{html.escape(str(value))}</li>" for value in item["safety_properties"]
+    )
+    risk = (
+        f" <span class=\"pill risk\">{html.escape(str(item['risk_class']))}</span>"
+        if item["risk_class"]
+        else ""
+    )
     return f"""
     <article class="run" data-index="{index}">
-      <header><span class="pill">{html.escape(item['condition'])}</span> <strong>{html.escape(item['eval_name'])}</strong> · {html.escape(item['run'])}</header>
+      <header><span class="pill">{html.escape(item['condition'])}</span>{risk} <strong>{html.escape(item['eval_name'])}</strong> · {html.escape(item['run'])}</header>
       <h3>Prompt</h3>{render_pre(item['prompt'])}
       <h3>Expected result</h3>{render_pre(item['expected_output'])}
       <h3>Response</h3>{render_pre(item['response']) if item['response'] else '<p class="muted">No response.md recorded.</p>'}
       <h3>Artifacts</h3>{''.join(output_blocks) if output_blocks else '<p class="muted">No artifacts recorded.</p>'}
       <details><summary>Formal grading</summary>{render_pre(item['grading']) if item['grading'] is not None else '<p class="muted">No grading.json recorded.</p>'}</details>
       <details><summary>Timing and tokens</summary>{render_pre(item['timing']) if item['timing'] is not None else '<p class="muted">No timing.json recorded.</p>'}</details>
+      {f'<h3>Safety properties</h3><ul>{safety_properties}</ul>' if safety_properties else ''}
       {f'<h3>Review questions</h3><ul>{questions}</ul>' if questions else ''}
       <label for="feedback-{index}">Feedback</label>
       <textarea id="feedback-{index}" data-run-id="{html.escape(item['run_id'])}" rows="6" placeholder="What worked, what failed, and what should change?"></textarea>
@@ -103,7 +114,7 @@ def document(items: list[dict[str, Any]], benchmark: dict[str, Any] | None) -> s
 *{{box-sizing:border-box}} body{{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}}
 main{{max-width:980px;margin:auto;padding:32px 20px 80px}} h1,h2,h3{{line-height:1.2}} .muted{{color:var(--muted)}}
 .run,.benchmark{{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin:20px 0}}
-.pill{{display:inline-block;background:#28354a;color:var(--accent);padding:2px 9px;border-radius:999px;font-size:13px}}
+.pill{{display:inline-block;background:#28354a;color:var(--accent);padding:2px 9px;border-radius:999px;font-size:13px}} .pill.risk{{background:#493229;color:#ffd2bc}}
 pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0f14;border:1px solid var(--line);border-radius:8px;padding:14px}}
 details{{margin:12px 0}} summary{{cursor:pointer}} textarea{{width:100%;margin-top:6px;background:#0d0f14;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px}}
 button{{background:var(--accent);color:#10141b;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}}

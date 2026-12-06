@@ -1,6 +1,6 @@
 ---
 name: apovathra-skill-creator
-description: Creates, improves, tests, and packages Agent Skills with reproducible baselines, model and memory provenance, objective grading, human qualitative review, variance analysis, and trigger evaluation. Use whenever a user asks to create or revise a skill, turn a repeated workflow into a skill, test whether a skill helps, compare skill versions, design an agent bench, or improve when a skill triggers—even if they do not explicitly request evaluation.
+description: Builds and validates Agent Skills when the work involves evaluation, regression testing, source support, trigger behavior, version comparison, or reproducible provenance. Use for proving that a new or revised skill helps, diagnosing why a skill fails or triggers incorrectly, designing skill benches, and packaging reviewed releases. Do not use for memory or personality changes, deterministic runtime enforcement, or a simple draft-only skill request that does not need evaluation.
 ---
 
 <!--
@@ -48,6 +48,24 @@ Read the current conversation before asking questions. Extract known answers:
 
 Ask only for missing information that changes the design.
 
+## Qualify source support
+
+Before encoding a procedure, decide whether the available sources can support
+one. Separate technical readability from conceptual authority:
+
+```bash
+python3 scripts/inspect_sources.py <source...> --output source-report.json
+```
+
+The inventory can detect missing, empty, binary, oversized, or unreadable
+inputs. It cannot establish that a source is correct, complete, current, or
+authoritative. Read [references/source-assessment.md](references/source-assessment.md)
+and classify support as sufficient, partial, contradictory, or unavailable.
+
+If support is not sufficient, do not manufacture a confident workflow. State
+what is usable, what is missing or contradictory, which claims cannot safely
+be encoded, and the smallest evidence that would unblock the skill.
+
 ## Design reusable contents
 
 For each example, identify what an agent would otherwise rediscover:
@@ -75,6 +93,18 @@ Use objective assertions only for observable requirements. Do not convert
 voice, taste, design, or relational quality into fake precision; place those
 dimensions in the human review rubric.
 
+For procedures where a bad answer can cause material harm, scaffold an
+optional safety-critical evaluation set:
+
+```bash
+python3 scripts/scaffold_skill.py <name> --path <parent> \
+  --evaluation-profile safety-critical
+```
+
+This requires ordinary, boundary, unsafe, and failure-recovery cases with
+explicit safety properties. Read
+[references/safety-critical-evaluation.md](references/safety-critical-evaluation.md).
+
 Read [references/evaluation-design.md](references/evaluation-design.md) before
 running a formal comparison.
 
@@ -93,6 +123,15 @@ python3 scripts/init_evaluation.py \
 Record the exact skill hash, agent or conversation identifier where
 appropriate, model handle and settings, memory commit, tool availability, and
 task version. Never copy secrets or private compiled prompts into artifacts.
+
+`init_evaluation.py` identifies the active Letta runtime from the running
+package rather than trusting the first `letta` on `PATH`. When the current
+server URL, API key, and explicit IDs are available, it makes read-only GETs
+for that exact agent and `conv-...` conversation, then writes only allowlisted
+model and compaction fields. A `default` conversation alias is not treated as
+globally explicit; the manifest records agent defaults and a warning instead.
+Use `--no-runtime-capture` when no server read should occur, and provide a
+reviewed `--environment-json` overlay for unavailable fields.
 
 Read [references/letta-runtime.md](references/letta-runtime.md) for safe Letta
 provenance capture.
@@ -188,6 +227,18 @@ revealing the expected answer to the selector.
 
 Read [references/trigger-testing.md](references/trigger-testing.md). Do not
 optimize the description on the same examples used for final evaluation.
+
+Before paid or model-driven trigger trials, screen the description against
+adjacent installed skills:
+
+```bash
+python3 scripts/analyze_triggers.py /path/to/skill \
+  --include-bundled --output trigger-collisions.json
+```
+
+Lexical overlap is only a triage signal. A flagged collision—especially with
+another creator or evaluator—requires held-out positive and near-miss selector
+tests, not automatic keyword removal.
 
 ## Package and present
 

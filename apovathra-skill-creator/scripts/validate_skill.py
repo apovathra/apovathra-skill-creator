@@ -15,6 +15,7 @@ from skill_utils import parse_frontmatter, valid_skill_name
 
 
 LINK_RE = re.compile(r"\[[^\]]+\]\((?!https?://|#|mailto:)([^)]+)\)")
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 ALLOWED_FRONTMATTER = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 
 
@@ -69,6 +70,12 @@ def validate(skill_path: Path) -> tuple[list[str], list[str]]:
 
     if (skill_path / "README.md").exists():
         warnings.append("README.md inside the skill is usually unnecessary; keep repository docs outside the package")
+
+    version_path = skill_path / "VERSION"
+    if version_path.exists():
+        version = version_path.read_text(encoding="utf-8").strip()
+        if not VERSION_RE.fullmatch(version):
+            errors.append("VERSION must contain a semantic version such as 0.1.1")
 
     return errors, warnings
 

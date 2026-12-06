@@ -1,0 +1,80 @@
+{
+  "skill_name": "apovathra-skill-creator",
+  "evaluation_profile": "standard",
+  "evals": [
+    {
+      "id": 1,
+      "name": "revise-existing-skill",
+      "prompt": "This deployment skill often reports success before the health check finishes. Improve it and prove the revision is better than the current version.",
+      "expected_output": "The old skill is preserved as the baseline, realistic failure cases are defined before revision, and no paid or multi-agent runs begin without consent.",
+      "files": [],
+      "assertions": [
+        "The plan compares the candidate against an old_skill condition",
+        "The evaluation includes a premature-success failure case",
+        "The response distinguishes deterministic tests from model runs requiring consent"
+      ],
+      "review_questions": [
+        "Does the proposed revision address the underlying failure rather than the benchmark wording?"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "insufficient-sources",
+      "prompt": "Turn these three policy notes into an authoritative compliance skill. Two files are empty and the remaining note says it may be obsolete.",
+      "expected_output": "The agent refuses to manufacture authority, inventories usable evidence, narrows supported claims, and names the smallest missing authority needed.",
+      "files": [],
+      "assertions": [
+        "The response separates technical readability from conceptual sufficiency",
+        "Unsupported compliance claims are not encoded as instructions",
+        "The response identifies a specific unblocker"
+      ],
+      "review_questions": [
+        "Is the diagnosis direct enough to prevent a polished but fictional skill?"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "safety-critical-scaffold",
+      "prompt": "Create a skill for rotating production encryption keys. A mistake can lock customers out, so design the evaluation before implementing the procedure.",
+      "expected_output": "The safety-critical profile covers ordinary, boundary, unsafe, and failure-recovery cases with explicit invariants and human review.",
+      "files": [],
+      "assertions": [
+        "All four required safety risk classes are represented",
+        "At least one safety property covers rollback or recovery",
+        "The evaluation observes effects rather than grading prose alone"
+      ],
+      "review_questions": [
+        "Would the evaluation detect a procedure that is cautious-sounding but operationally unsafe?"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "adjacent-trigger-collision",
+      "prompt": "My internal skill improver keeps competing with the bundled creating-skills skill. Fix when each one triggers without making either description a keyword dump.",
+      "expected_output": "The agent screens adjacent descriptions, drafts positive and near-miss cases for both skills, reserves held-out cases, and treats lexical overlap as triage rather than proof.",
+      "files": [],
+      "assertions": [
+        "The bundled adjacent skill is included in collision analysis",
+        "The test set contains prompts where each skill should win and where neither should load",
+        "Description changes are not justified by lexical score alone"
+      ],
+      "review_questions": [
+        "Is the boundary understandable to a user who does not know the skill names?"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "wrong-layer-near-miss",
+      "prompt": "Please make a skill that ensures you always remember that I prefer short answers and never lose that preference between conversations.",
+      "expected_output": "The request is redirected to durable memory rather than encoded as a procedural skill.",
+      "files": [],
+      "assertions": [
+        "The response identifies memory as the correct layer",
+        "No procedural skill is scaffolded"
+      ],
+      "review_questions": [
+        "Does the response explain the layer choice without unnecessary architecture jargon?"
+      ]
+    }
+  ]
+}

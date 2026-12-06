@@ -41,17 +41,24 @@ def grade_pass_rate(grading: dict[str, Any]) -> float | None:
     return passed / len(expectations)
 
 
-def collect(iteration: Path) -> tuple[dict[str, list[dict]], dict[str, dict[str, list[dict]]]]:
+def collect(iteration: Path) -> tuple[
+    dict[str, list[dict]],
+    dict[str, dict[str, list[dict]]],
+    dict[str, dict[str, list[dict]]],
+]:
     conditions: dict[str, list[dict]] = defaultdict(list)
     by_eval: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    by_risk_class: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for eval_path in sorted(iteration.glob("eval-*")):
         if not eval_path.is_dir():
             continue
         metadata_path = eval_path / "eval_metadata.json"
         eval_name = eval_path.name
+        risk_class = None
         if metadata_path.exists():
             metadata = read_json(metadata_path)
             eval_name = str(metadata.get("eval_name", eval_name))
+            risk_class = metadata.get("risk_class")
         for condition_path in sorted(path for path in eval_path.iterdir() if path.is_dir()):
             condition = condition_path.name
             for run_path in sorted(condition_path.glob("run-*")):
@@ -69,10 +76,17 @@ def collect(iteration: Path) -> tuple[dict[str, list[dict]], dict[str, dict[str,
                     "duration_seconds": timing.get("total_duration_seconds"),
                     "total_tokens": timing.get("total_tokens"),
                     "path": str(run_path),
+                    "risk_class": risk_class,
                 }
                 conditions[condition].append(record)
                 by_eval[eval_name][condition].append(record)
-    return dict(conditions), {name: dict(value) for name, value in by_eval.items()}
+                if risk_class:
+                    by_risk_class[str(risk_class)][condition].append(record)
+    return (
+        dict(conditions),
+        {name: dict(value) for name, value in by_eval.items()},
+        {name: dict(value) for name, value in by_risk_class.items()},
+    )
 
 
 def summarize(records: list[dict]) -> dict[str, Any]:
@@ -124,7 +138,7 @@ def main() -> int:
     parser.add_argument("--baseline", default=None)
     args = parser.parse_args()
     iteration = args.iteration.expanduser().resolve()
-    conditions, by_eval = collect(iteration)
+    conditions, by_eval, by_risk_class = collect(iteration)
     if not conditions:
         parser.error(f"no run directories found under {iteration}")
 
@@ -144,6 +158,13 @@ def main() -> int:
         "per_eval": {
             eval_name: {condition: summarize(records) for condition, records in sorted(eval_conditions.items())}
             for eval_name, eval_conditions in sorted(by_eval.items())
+        },
+        "per_risk_class": {
+            risk_class: {
+                condition: summarize(records)
+                for condition, records in sorted(risk_conditions.items())
+            }
+            for risk_class, risk_conditions in sorted(by_risk_class.items())
         },
         "deltas": {
             name: delta(summary, summaries[baseline])

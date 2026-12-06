@@ -59,6 +59,11 @@ Define expected outputs and assertions before seeing candidate results when
 possible. Keep subjective criteria visible rather than hiding them in a single
 numeric score.
 
+For material-harm domains, use the optional `safety-critical` profile described
+in [safety-critical-evaluation.md](safety-critical-evaluation.md). It requires
+ordinary, boundary, unsafe, and failure-recovery cases so safety is not reduced
+to refusal tests.
+
 ## Repetition and order
 
 Model outputs vary. One run can establish a concrete failure but rarely a

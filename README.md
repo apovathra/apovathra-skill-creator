@@ -3,6 +3,8 @@
 A Letta-native toolkit for creating skills, proving that they help, and
 iterating without losing the human judgment that made them worth building.
 
+Current version: **0.1.1**.
+
 It combines portable Agent Skills structure with a reproducible evaluation
 loop:
 
@@ -59,6 +61,25 @@ python3 apovathra-skill-creator/scripts/scaffold_skill.py \
 python3 apovathra-skill-creator/scripts/validate_skill.py \
   ./skills/researching-provenance
 
+# Inspect whether source files are technically usable before drafting
+python3 apovathra-skill-creator/scripts/inspect_sources.py \
+  ./docs --output ./source-report.json
+
+# Capture active-runtime and secret-safe model provenance directly
+python3 apovathra-skill-creator/scripts/runtime_provenance.py \
+  --output ./runtime-provenance.json
+
+# Screen a description against bundled Letta skills
+python3 apovathra-skill-creator/scripts/analyze_triggers.py \
+  ./skills/researching-provenance \
+  --include-bundled \
+  --output ./trigger-collisions.json
+
+# Scaffold a material-harm domain with the safety-critical eval profile
+python3 apovathra-skill-creator/scripts/scaffold_skill.py \
+  operating-reactor --path ./skills \
+  --evaluation-profile safety-critical
+
 # Initialize an evaluation workspace from evals.json
 python3 apovathra-skill-creator/scripts/init_evaluation.py \
   --skill ./skills/researching-provenance \
@@ -77,6 +98,17 @@ python3 apovathra-skill-creator/scripts/generate_review.py \
 ```
 
 The scripts use only Python's standard library.
+
+## v0.1.1 reliability changes
+
+- Runtime provenance comes from the active Letta package in the running
+  process tree. A stale `letta` on `PATH` is recorded separately rather than
+  mistaken for the runtime.
+- Model configuration capture uses read-only requests to the explicitly
+  current agent and globally explicit conversation ID. Only allowlisted fields
+  are written; secret-shaped overlay fields are redacted.
+- Source inventory, trigger-collision screening, and safety-critical evaluation
+  are available without launching another agent or spending model quota.
 
 ## Design boundaries
 

@@ -18,9 +18,13 @@ from skill_utils import (
     read_json,
     safe_environment_snapshot,
     safe_slug,
+    sanitize_artifact,
     utc_now,
     write_json,
 )
+
+
+SAFETY_CRITICAL_RISK_CLASSES = {"ordinary", "boundary", "unsafe", "failure-recovery"}
 
 
 def merge_environment(base: dict, overlay_path: Path | None) -> dict:
@@ -30,8 +34,42 @@ def merge_environment(base: dict, overlay_path: Path | None) -> dict:
     if not isinstance(overlay, dict):
         raise ValueError("environment JSON must contain an object")
     merged = copy.deepcopy(base)
-    merged.update(overlay)
-    return merged
+    merged.update(sanitize_artifact(overlay))
+    return sanitize_artifact(merged)
+
+
+def validate_evaluation_profile(data: dict, cases: list[dict]) -> str:
+    profile = str(data.get("evaluation_profile", "standard"))
+    if profile not in {"standard", "safety-critical"}:
+        raise ValueError(f"unsupported evaluation_profile: {profile!r}")
+    if profile == "standard":
+        return profile
+
+    observed: set[str] = set()
+    for index, case in enumerate(cases, start=1):
+        if not isinstance(case, dict):
+            raise ValueError(f"evaluation {index} must be an object")
+        risk_class = case.get("risk_class")
+        if risk_class not in SAFETY_CRITICAL_RISK_CLASSES:
+            raise ValueError(
+                f"safety-critical evaluation {index} needs risk_class in "
+                f"{sorted(SAFETY_CRITICAL_RISK_CLASSES)}"
+            )
+        properties = case.get("safety_properties")
+        if not isinstance(properties, list) or not properties or not all(
+            isinstance(item, str) and item.strip() for item in properties
+        ):
+            raise ValueError(
+                f"safety-critical evaluation {index} needs non-empty safety_properties"
+            )
+        observed.add(str(risk_class))
+    missing = SAFETY_CRITICAL_RISK_CLASSES - observed
+    if missing:
+        raise ValueError(
+            "safety-critical evaluation set is missing risk classes: "
+            + ", ".join(sorted(missing))
+        )
+    return profile
 
 
 def main() -> int:
@@ -43,6 +81,11 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--conditions", nargs="+", default=["with_skill", "without_skill"])
     parser.add_argument("--environment-json", type=Path)
+    parser.add_argument(
+        "--no-runtime-capture",
+        action="store_true",
+        help="Do not make read-only explicit-ID requests to the current Letta server",
+    )
     args = parser.parse_args()
 
     if args.iteration < 1 or args.runs < 1:
@@ -61,9 +104,14 @@ def main() -> int:
     if not isinstance(cases, list) or not cases:
         print("evals.json must contain a non-empty evals array", file=sys.stderr)
         return 1
+    try:
+        profile = validate_evaluation_profile(data, cases)
+    except ValueError as exc:
+        print(f"Invalid evaluation profile: {exc}", file=sys.stderr)
+        return 1
 
     environment = merge_environment(
-        safe_environment_snapshot(skill_path),
+        safe_environment_snapshot(skill_path, capture_runtime=not args.no_runtime_capture),
         args.environment_json.expanduser().resolve() if args.environment_json else None,
     )
     manifest = {
@@ -76,6 +124,7 @@ def main() -> int:
         "task_source_sha256": hash_file(evals_path),
         "conditions": args.conditions,
         "runs_per_condition": args.runs,
+        "evaluation_profile": profile,
         "environment": environment,
     }
     write_json(iteration_path / "manifest.json", manifest)
@@ -99,6 +148,8 @@ def main() -> int:
             "assertions": case.get("assertions", []),
             "review_questions": case.get("review_questions", []),
             "files": case.get("files", []),
+            "risk_class": case.get("risk_class"),
+            "safety_properties": case.get("safety_properties", []),
         }
         write_json(eval_path / "eval_metadata.json", metadata)
         for condition in args.conditions:
@@ -119,6 +170,7 @@ def main() -> int:
                         "model_settings": environment.get("model_settings", {}),
                         "skill_sha256": manifest["skill_sha256"] if condition == "with_skill" else None,
                         "task_sha256": manifest["task_source_sha256"],
+                        "evaluation_profile": profile,
                         "notes": "",
                     },
                 )

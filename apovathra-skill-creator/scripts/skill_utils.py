@@ -18,6 +18,21 @@ from typing import Any, Dict, Iterable, Tuple
 
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SECRET_FIELD_RE = re.compile(
+    r"api[_-]?key|access[_-]?key|secret|token|credential|password|authorization",
+    re.IGNORECASE,
+)
+SAFE_TOKEN_METADATA_KEYS = {
+    "cached_tokens",
+    "input_tokens",
+    "max_output_tokens",
+    "max_tokens",
+    "output_tokens",
+    "reasoning_tokens",
+    "token_budget",
+    "token_count",
+    "total_tokens",
+}
 EXCLUDED_PARTS = {
     ".git",
     "__pycache__",
@@ -127,7 +142,23 @@ def command_output(arguments: list[str], cwd: Path | None = None) -> str | None:
     return result.stdout.strip() or None
 
 
-def safe_environment_snapshot(skill_path: Path) -> Dict[str, Any]:
+def sanitize_artifact(value: Any) -> Any:
+    """Recursively redact secret-shaped fields before writing an artifact."""
+    if isinstance(value, list):
+        return [sanitize_artifact(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    sanitized: Dict[str, Any] = {}
+    for key, nested in value.items():
+        normalized = str(key).lower().replace("-", "_")
+        is_secret = bool(SECRET_FIELD_RE.search(str(key))) and normalized not in SAFE_TOKEN_METADATA_KEYS
+        sanitized[str(key)] = "[redacted]" if is_secret else sanitize_artifact(nested)
+    return sanitized
+
+
+def safe_environment_snapshot(skill_path: Path, *, capture_runtime: bool = True) -> Dict[str, Any]:
+    from runtime_provenance import capture_runtime_provenance
+
     memory_dir = os.environ.get("MEMORY_DIR")
     memory_path = Path(memory_dir).expanduser() if memory_dir else None
     memory_commit = None
@@ -137,16 +168,12 @@ def safe_environment_snapshot(skill_path: Path) -> Dict[str, Any]:
         status = command_output(["git", "status", "--porcelain"], memory_path)
         memory_dirty = bool(status)
 
-    return {
-        "agent_id": os.environ.get("AGENT_ID"),
-        "conversation_id": os.environ.get("CONVERSATION_ID"),
-        "model": None,
-        "model_settings": {},
-        "context_window": None,
-        "memory_commit": memory_commit,
-        "memory_dirty": memory_dirty,
-        "letta_version": command_output(["letta", "--version"]),
-        "platform": os.uname().sysname if hasattr(os, "uname") else None,
-        "machine": os.uname().machine if hasattr(os, "uname") else None,
-        "skill_sha256": hash_skill(skill_path),
-    }
+    snapshot = capture_runtime_provenance(capture_server=capture_runtime)
+    snapshot.update(
+        {
+            "memory_commit": memory_commit,
+            "memory_dirty": memory_dirty,
+            "skill_sha256": hash_skill(skill_path),
+        }
+    )
+    return sanitize_artifact(snapshot)

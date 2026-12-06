@@ -22,6 +22,18 @@ Negative cases should be near misses, not irrelevant prompts:
 - simple work that does not need the procedural skill;
 - ambiguous phrasing where triggering would impose unnecessary workflow.
 
+Before model-driven trials, run the deterministic collision screen:
+
+```bash
+python3 scripts/analyze_triggers.py /path/to/skill \
+  --include-bundled --output trigger-collisions.json
+```
+
+Add one or more `--skills-root` values to compare project, agent, or global
+skill sources. The report normalizes description terms and ranks overlap. It is
+useful for finding adjacent skills that belong in the near-miss set; it does
+not predict actual selection behavior.
+
 ## Avoid leakage
 
 Do not reveal `should_trigger` to the selector. Keep a held-out set that is not
@@ -49,3 +61,7 @@ The frontmatter description should say what the skill does and when it should
 load. Add concrete triggering contexts and disambiguating near misses. Do not
 stuff it with every benchmark phrase or make it so broad that it triggers on
 ordinary conversation.
+
+When two skills overlap legitimately, define the boundary rather than trying
+to erase every shared word. Test prompts where each skill should win and where
+neither should load. Keep a held-out set for the final measurement.

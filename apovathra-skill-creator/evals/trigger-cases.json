@@ -1,0 +1,45 @@
+{
+  "skill_name": "apovathra-skill-creator",
+  "cases": [
+    {
+      "prompt": "Can you turn this release checklist into a reusable skill and test whether it helps?",
+      "should_trigger": true,
+      "reason": "Creates and evaluates a skill"
+    },
+    {
+      "prompt": "Our existing PDF skill triggers on ordinary document questions. Can you tighten it and compare the revision?",
+      "should_trigger": true,
+      "reason": "Revises skill behavior and trigger quality"
+    },
+    {
+      "prompt": "Design a small benchmark for this agent skill, including variance and human review.",
+      "should_trigger": true,
+      "reason": "Designs a skill evaluation"
+    },
+    {
+      "prompt": "Remember that I prefer concise answers in future conversations.",
+      "should_trigger": false,
+      "reason": "Durable preference belongs in memory"
+    },
+    {
+      "prompt": "Add a deterministic permission rule that always asks before git push.",
+      "should_trigger": false,
+      "reason": "Runtime enforcement belongs in settings or a mod"
+    },
+    {
+      "prompt": "Generate this one-off quarterly report from the attached CSV.",
+      "should_trigger": false,
+      "reason": "Ordinary task execution does not require skill creation"
+    },
+    {
+      "prompt": "Create a simple first draft of a skill from this exact checklist. I do not need benchmarking or trigger analysis.",
+      "should_trigger": false,
+      "reason": "A simple draft-only request belongs to the general creating-skills path"
+    },
+    {
+      "prompt": "What is an Agent Skill?",
+      "should_trigger": false,
+      "reason": "A conceptual question does not request creation or evaluation"
+    }
+  ]
+}
